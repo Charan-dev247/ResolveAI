@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import Header from "./components/Header"
 import TicketCard from "./components/TicketCard"
@@ -6,47 +6,167 @@ import TicketForm from "./components/TicketForm"
 
 import type {
     Ticket,
-    TicketCreate
+    TicketCreate,
+    TicketStatus
 } from "./types/ticket"
+
+import {
+    getTickets,
+    createTicket,
+    updateTicketStatus,
+    deleteTicket
+} from "./services/ticketService"
 
 
 function App() {
 
-    const [tickets, setTickets] = useState<Ticket[]>([
-        {
-            id: 1,
-            title: "Unable to reset password",
-            description: "Password reset email is not being received.",
-            priority: "high",
-            status: "open"
-        },
-        {
-            id: 2,
-            title: "Payment failed",
-            description: "Payment was deducted but the order was not placed.",
-            priority: "medium",
-            status: "in_progress"
-        }
-    ])
+    const [tickets, setTickets] = useState<Ticket[]>([])
+    const [loading, setLoading] = useState(true)
+    const [busy, setBusy] = useState(false)
+    const [error, setError] = useState("")
+    const [loadFailed, setLoadFailed] = useState(false)
 
 
-    function handleCreateTicket(ticketData: TicketCreate) {
+    // Retrieve tickets when the dashboard loads
 
-        setTickets(previousTickets => {
+    useEffect(() => {
 
-            const nextId =
-                Math.max(0, ...previousTickets.map(ticket => ticket.id)) + 1
+        const controller = new AbortController()
 
-            const newTicket: Ticket = {
-                id: nextId,
-                ...ticketData,
-                status: "open"
+        async function loadTickets() {
+
+            try {
+
+                const data = await getTickets(
+                    controller.signal
+                )
+
+                if (!controller.signal.aborted) {
+                    setTickets(data)
+                }
+
+            } catch {
+
+                if (!controller.signal.aborted) {
+                    setError("Unable to connect to the backend.")
+                    setLoadFailed(true)
+                }
+
+            } finally {
+
+                if (!controller.signal.aborted) {
+                    setLoading(false)
+                }
             }
+        }
 
-            return [...previousTickets, newTicket]
-        })
+        loadTickets()
+
+        return () => controller.abort()
+
+    }, [])
+
+
+    // Create a new ticket
+
+    async function handleCreateTicket(
+        ticketData: TicketCreate
+    ) {
+
+        setBusy(true)
+        setError("")
+
+        try {
+
+            const newTicket = await createTicket(ticketData)
+
+            setTickets(previousTickets => [
+                ...previousTickets,
+                newTicket
+            ])
+
+        } finally {
+
+            setBusy(false)
+        }
     }
 
+
+    // Update ticket status
+
+    async function handleStatusChange(
+        ticketId: number,
+        status: TicketStatus
+    ) {
+
+        setBusy(true)
+        setError("")
+
+        try {
+
+            const updatedTicket = await updateTicketStatus(
+                ticketId,
+                status
+            )
+
+            setTickets(previousTickets =>
+                previousTickets.map(ticket =>
+                    ticket.id === ticketId
+                        ? updatedTicket
+                        : ticket
+                )
+            )
+
+        } catch {
+
+            setError("Unable to update ticket status.")
+
+        } finally {
+
+            setBusy(false)
+        }
+    }
+
+
+    // Delete a ticket
+
+    async function handleDeleteTicket(
+        ticketId: number
+    ) {
+
+        const confirmed = window.confirm(
+            "Are you sure you want to delete this ticket?"
+        )
+
+        if (!confirmed) {
+            return
+        }
+
+        setBusy(true)
+        setError("")
+
+        try {
+
+            await deleteTicket(ticketId)
+
+            setTickets(previousTickets =>
+                previousTickets.filter(
+                    ticket => ticket.id !== ticketId
+                )
+            )
+
+        } catch {
+
+            setError("Unable to delete ticket.")
+
+        } finally {
+
+            setBusy(false)
+        }
+    }
+
+
+    // Calculate dashboard statistics
 
     const openTickets = tickets.filter(
         ticket => ticket.status === "open"
@@ -67,6 +187,15 @@ function App() {
                 <h1 className="mb-6 text-3xl font-bold text-slate-900">
                     Ticket Dashboard
                 </h1>
+
+                {error && (
+                    <div
+                        role="alert"
+                        className="mb-6 rounded-lg bg-red-100 p-4 text-red-700"
+                    >
+                        {error}
+                    </div>
+                )}
 
                 <div className="mb-8 grid gap-4 sm:grid-cols-3">
 
@@ -106,7 +235,10 @@ function App() {
                 <div className="grid items-start gap-6 lg:grid-cols-3">
 
                     <div>
-                        <TicketForm onCreate={handleCreateTicket} />
+                        <TicketForm
+                            onCreate={handleCreateTicket}
+                            disabled={loading || busy || loadFailed}
+                        />
                     </div>
 
                     <section className="lg:col-span-2">
@@ -115,19 +247,40 @@ function App() {
                             All Tickets
                         </h2>
 
-                        {tickets.length === 0 ? (
+                        {loading ? (
+
+                            <p className="text-slate-500">
+                                Loading tickets...
+                            </p>
+
+                        ) : loadFailed ? (
+
+                            <p className="text-red-600">
+                                Start the backend and refresh this page.
+                            </p>
+
+                        ) : tickets.length === 0 ? (
+
                             <p className="text-slate-500">
                                 No tickets available.
                             </p>
+
                         ) : (
+
                             <div className="grid gap-4">
+
                                 {tickets.map(ticket => (
                                     <TicketCard
                                         key={ticket.id}
                                         ticket={ticket}
+                                        onStatusChange={handleStatusChange}
+                                        onDelete={handleDeleteTicket}
+                                        disabled={busy}
                                     />
                                 ))}
+
                             </div>
+
                         )}
 
                     </section>

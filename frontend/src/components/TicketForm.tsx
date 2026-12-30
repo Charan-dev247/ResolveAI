@@ -7,39 +7,58 @@ import type {
 
 
 interface TicketFormProps {
-    onCreate: (ticket: TicketCreate) => void
+    onCreate: (ticket: TicketCreate) => Promise<void>
+    disabled: boolean
 }
 
 
-function TicketForm({ onCreate }: TicketFormProps) {
+function TicketForm({ onCreate, disabled }: TicketFormProps) {
 
     const [title, setTitle] = useState("")
     const [description, setDescription] = useState("")
     const [priority, setPriority] = useState<Priority>("medium")
+    const [error, setError] = useState("")
 
 
-    function handleSubmit(
+    async function handleSubmit(
         event: React.FormEvent<HTMLFormElement>
     ) {
 
         event.preventDefault()
+        setError("")
+
+        if (disabled) {
+            return
+        }
 
         if (
             title.trim().length < 5 ||
             description.trim().length < 10
         ) {
+            setError("Please enter valid ticket details.")
             return
         }
 
-        onCreate({
-            title: title.trim(),
-            description: description.trim(),
-            priority
-        })
+        try {
 
-        setTitle("")
-        setDescription("")
-        setPriority("medium")
+            await onCreate({
+                title: title.trim(),
+                description: description.trim(),
+                priority
+            })
+
+            setTitle("")
+            setDescription("")
+            setPriority("medium")
+
+        } catch (error) {
+
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : "Unable to create ticket."
+            )
+        }
     }
 
 
@@ -69,6 +88,7 @@ function TicketForm({ onCreate }: TicketFormProps) {
                     minLength={5}
                     maxLength={100}
                     required
+                    disabled={disabled}
                     placeholder="Enter ticket title"
                     className="w-full rounded-lg border border-slate-300 p-3"
                 />
@@ -89,6 +109,7 @@ function TicketForm({ onCreate }: TicketFormProps) {
                     minLength={10}
                     maxLength={2000}
                     required
+                    disabled={disabled}
                     rows={4}
                     placeholder="Describe your issue"
                     className="w-full rounded-lg border border-slate-300 p-3"
@@ -106,6 +127,7 @@ function TicketForm({ onCreate }: TicketFormProps) {
                 <select
                     id="priority"
                     value={priority}
+                    disabled={disabled}
                     onChange={event =>
                         setPriority(event.target.value as Priority)
                     }
@@ -117,11 +139,21 @@ function TicketForm({ onCreate }: TicketFormProps) {
                 </select>
             </div>
 
+            {error && (
+                <p
+                    role="alert"
+                    className="text-sm text-red-600"
+                >
+                    {error}
+                </p>
+            )}
+
             <button
                 type="submit"
-                className="w-full rounded-lg bg-indigo-600 p-3 font-medium text-white hover:bg-indigo-700"
+                disabled={disabled}
+                className="w-full rounded-lg bg-indigo-600 p-3 font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-                Submit Ticket
+                {disabled ? "Please wait..." : "Submit Ticket"}
             </button>
 
         </form>
