@@ -1,7 +1,13 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
+from fastapi import FastAPI, Depends, HTTPException
 from app.api.ticket import router as ticket_router
+
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from app.db.database import get_db
 
 
 app = FastAPI(
@@ -47,3 +53,17 @@ def health_check():
     return {
         "status": "healthy"
     }
+    
+@app.get("/health/db")
+def database_health(db: Session = Depends(get_db)):
+
+    try:
+        db.execute(text("SELECT 1")).scalar_one()
+
+        return {"status": "ok"}
+
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=503,
+            detail="Database unavailable",
+        )
