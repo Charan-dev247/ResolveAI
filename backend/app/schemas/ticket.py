@@ -1,5 +1,5 @@
 from typing import Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 Priority = Literal["low", "medium", "high"]
@@ -14,6 +14,8 @@ class TicketCreate(BaseModel):
 
 
 class TicketResponse(TicketCreate):
+    model_config = ConfigDict(from_attributes=True)
+    
     id: int
     status: TicketStatus = "open"
 

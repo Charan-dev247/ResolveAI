@@ -9,6 +9,11 @@ from sqlalchemy.orm import Session
 
 from app.db.database import get_db
 
+from fastapi import Request
+from fastapi.responses import JSONResponse
+
+from app.services.ticket_service import TicketNotFoundError
+
 
 app = FastAPI(
     title="ResolveAI API",
@@ -67,3 +72,13 @@ def database_health(db: Session = Depends(get_db)):
             status_code=503,
             detail="Database unavailable",
         )
+        
+@app.exception_handler(TicketNotFoundError)
+async def ticket_not_found_handler(
+    request: Request,
+    exc: TicketNotFoundError,
+):
+    return JSONResponse(
+        status_code=404,
+        content={"detail": str(exc)},
+    )
