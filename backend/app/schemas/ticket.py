@@ -14,10 +14,14 @@ class TicketCreate(BaseModel):
 
 
 class TicketResponse(TicketCreate):
-    model_config = ConfigDict(from_attributes=True)
-    
+   
     id: int
     status: TicketStatus = "open"
+    organization_id: int
+    created_by_id: int
+    assigned_to_id: int | None = None
+    
+    model_config = ConfigDict(from_attributes=True)
 
 
 class TicketReplace(TicketCreate):
@@ -26,3 +30,10 @@ class TicketReplace(TicketCreate):
 
 class TicketStatusUpdate(BaseModel):
     status: TicketStatus
+    
+class TicketAssign(BaseModel):
+
+    assigned_to_id: int | None = Field(
+        ...,
+        gt=0
+    )

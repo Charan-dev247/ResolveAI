@@ -1,7 +1,8 @@
 import type {
     Ticket,
     TicketCreate,
-    TicketStatus
+    TicketStatus,
+    TicketAssign
 } from "../types/ticket"
 
 
@@ -79,4 +80,20 @@ export async function deleteTicket(
     await request(`/${ticketId}`, {
         method: "DELETE"
     })
+}
+
+export async function assignTicket(
+    ticketId: number,
+    assignment: TicketAssign
+): Promise<Ticket> {
+
+    const response = await request(`/${ticketId}/assign`, {
+        method: "PATCH",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(assignment)
+    })
+
+    return response.json()
 }

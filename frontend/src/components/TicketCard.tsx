@@ -1,3 +1,6 @@
+
+import { useState } from "react"
+
 import type {
     Ticket,
     TicketStatus
@@ -6,11 +9,19 @@ import type {
 
 interface TicketCardProps {
     ticket: Ticket
+
     onStatusChange: (
         id: number,
         status: TicketStatus
     ) => void
+
     onDelete: (id: number) => void
+
+    onAssign: (
+        id: number,
+        assignedToId: number | null
+    ) => void
+
     disabled: boolean
 }
 
@@ -19,8 +30,11 @@ function TicketCard({
     ticket,
     onStatusChange,
     onDelete,
+    onAssign,
     disabled
 }: TicketCardProps) {
+
+    const [assigneeId, setAssigneeId] = useState("")
 
     const priorityColors = {
         low: "bg-green-100 text-green-700",
@@ -51,6 +65,87 @@ function TicketCard({
             <p className="mt-2 break-words text-sm text-slate-600">
                 {ticket.description}
             </p>
+
+            {/* Ticket ownership details */}
+
+            <div className="mt-4 space-y-2 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
+
+                <p>
+                    Organization: #{ticket.organization_id}
+                </p>
+
+                <p>
+                    Created by: User #{ticket.created_by_id}
+                </p>
+
+                <p>
+                    Assigned to:{" "}
+                    {ticket.assigned_to_id !== null
+                        ? `User #${ticket.assigned_to_id}`
+                        : "Unassigned"}
+                </p>
+
+            </div>
+
+            {/* Ticket assignment controls */}
+
+            <form
+                className="mt-4 flex flex-wrap items-center gap-2"
+
+                onSubmit={event => {
+                    event.preventDefault()
+
+                    const userId = Number(assigneeId)
+
+                    if (
+                        Number.isSafeInteger(userId) &&
+                        userId > 0
+                    ) {
+                        onAssign(ticket.id, userId)
+                    }
+                }}
+            >
+
+                <input
+                    type="number"
+                    min={1}
+                    step={1}
+                    required
+                    aria-label="Assignee user ID"
+                    placeholder="Agent user ID"
+                    value={assigneeId}
+                    disabled={disabled}
+                    onChange={event =>
+                        setAssigneeId(event.target.value)
+                    }
+                    className="w-36 rounded-lg border border-slate-300 p-2 text-sm"
+                />
+
+                <button
+                    type="submit"
+                    disabled={disabled || !assigneeId}
+                    className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                >
+                    Assign
+                </button>
+
+                <button
+                    type="button"
+                    disabled={
+                        disabled ||
+                        ticket.assigned_to_id === null
+                    }
+                    onClick={() =>
+                        onAssign(ticket.id, null)
+                    }
+                    className="rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-50"
+                >
+                    Unassign
+                </button>
+
+            </form>
+
+            {/* Status and delete controls */}
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
 

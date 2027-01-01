@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react"
 
 import Header from "./components/Header"
@@ -14,7 +15,8 @@ import {
     getTickets,
     createTicket,
     updateTicketStatus,
-    deleteTicket
+    deleteTicket,
+    assignTicket
 } from "./services/ticketService"
 
 
@@ -166,6 +168,48 @@ function App() {
     }
 
 
+    // Assign or unassign a ticket
+
+    async function handleAssign(
+        ticketId: number,
+        assignedToId: number | null
+    ) {
+
+        setBusy(true)
+        setError("")
+
+        try {
+
+            const updatedTicket = await assignTicket(
+                ticketId,
+                {
+                    assigned_to_id: assignedToId
+                }
+            )
+
+            setTickets(previousTickets =>
+                previousTickets.map(ticket =>
+                    ticket.id === ticketId
+                        ? updatedTicket
+                        : ticket
+                )
+            )
+
+        } catch (err) {
+
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Unable to update ticket assignment."
+            )
+
+        } finally {
+
+            setBusy(false)
+        }
+    }
+
+
     // Calculate dashboard statistics
 
     const openTickets = tickets.filter(
@@ -275,6 +319,7 @@ function App() {
                                         ticket={ticket}
                                         onStatusChange={handleStatusChange}
                                         onDelete={handleDeleteTicket}
+                                        onAssign={handleAssign}
                                         disabled={busy}
                                     />
                                 ))}

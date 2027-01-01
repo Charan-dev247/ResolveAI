@@ -6,7 +6,7 @@ from app.core.config import DATABASE_URL
 from app.db.base import Base
 from app.db.database import engine
 from app.models.ticket import Ticket
-
+import app.models
 
 config = context.config
 

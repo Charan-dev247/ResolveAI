@@ -1,44 +1,44 @@
 
 # ResolveAI
 
-An AI-powered customer support and intelligent ticket resolution platform.
+An AI-powered customer support and intelligent ticket resolution platform designed to streamline customer support operations through multi-tenant ticket management and AI-assisted resolution.
 
 ## Problem Statement
 
-Traditional customer support systems require agents to manually
-analyze tickets, search knowledge bases, and resolve repetitive
-customer issues.
+Traditional customer support systems require agents to manually analyze tickets, search knowledge bases, and resolve repetitive customer issues.
 
-ResolveAI aims to streamline this process through intelligent
-ticket management and AI-assisted resolution.
+ResolveAI aims to streamline this process through intelligent ticket management, organization-level data isolation, and AI-assisted resolution.
 
 ## Implemented Features
 
-- Full-stack ticket management application
-- RESTful API with CRUD operations
+- Full-stack ticket management
+- Ticket creation, retrieval, replacement, and deletion
 - Ticket priority and status management
-- Ticket filtering by status
-- PostgreSQL persistent storage
-- SQLAlchemy ORM
-- Database connection pooling
-- Alembic database migrations
-- Repository and service layers
-- Transaction management with commit and rollback
-- Pydantic data validation
+- PostgreSQL-backed persistent storage
+- Multi-tenant database architecture
+- Organization and user management at the database level
+- Organization-scoped ticket operations
+- Ticket assignment and unassignment
+- Cross-organization assignment prevention
+- Assignee role and active-user validation
 - Centralized exception handling
-- Database health checks
+- Dashboard with ticket statistics
+- Automated tenant isolation integration tests
 
 ## Planned Features
 
-- User authentication and role-based access
-- Ticket assignment and agent management
+- User authentication and authorization
+- Role-based access control (RBAC)
+- Organization administration
+- Customer portal and agent workspace
+- Ticket conversations
 - Intelligent ticket classification
 - Knowledge base management
+- Vector embeddings and similar ticket retrieval
 - RAG-powered response suggestions
-- Similar ticket retrieval
-- Customer-agent conversations
-- Notifications and alerts
-- Analytics dashboard
+- Advanced analytics dashboard
+- Notifications
+- Production deployment
 
 ## Technology Stack
 
@@ -46,194 +46,209 @@ ticket management and AI-assisted resolution.
 
 - React
 - TypeScript
+- Tailwind CSS
 - Vite
-- Tailwind CSS (planned)
+- Fetch API
 
 ### Backend
 
 - Python
 - FastAPI
+- Uvicorn
 - Pydantic
-- SQLAlchemy
-- Psycopg
-- Alembic
 
 ### Database
 
 - PostgreSQL
+- SQLAlchemy ORM
+- Alembic
+- Psycopg
+
+### Testing
+
+- FastAPI TestClient
+- HTTPX
+- Swagger UI
 
 ### AI (Planned)
 
-- Large Language Models
+- Large Language Models (LLMs)
 - Retrieval-Augmented Generation (RAG)
 - Vector embeddings
-- pgvector
+- Vector database
 
 ## System Architecture
 
-React Frontend
-    ↓ REST API / HTTP
-FastAPI Backend
-    ↓
-Service Layer
-    ↓
-Repository Layer
-    ↓
-SQLAlchemy ORM
-    ↓
-Psycopg Driver
-    ↓
-PostgreSQL Database
-
-## Project Structure
-
 ```text
-ResolveAI/
-├── backend/
-│   ├── alembic/
-│   ├── app/
-│   │   ├── api/
-│   │   ├── core/
-│   │   ├── db/
-│   │   ├── models/
-│   │   ├── repositories/
-│   │   ├── schemas/
-│   │   ├── services/
-│   │   └── main.py
-│   ├── check_db.py
-│   ├── check_repository.py
-│   ├── check_service.py
-│   ├── .env.example
-│   ├── alembic.ini
-│   └── requirements.txt
-├── frontend/
-├── docs/
-├── .gitignore
-└── README.md
+React Frontend
+      |
+      | REST API / HTTP
+      v
+FastAPI Router
+      |
+      | Dependency Injection
+      | Tenant Context
+      v
+Service Layer
+      |
+      | Business Logic and Transactions
+      v
+Repository Layer
+      |
+      | Tenant-scoped Database Queries
+      v
+SQLAlchemy ORM
+      |
+      | Psycopg
+      v
+PostgreSQL
 ```
 
-## Getting Started
+## Multi-Tenancy Architecture
 
-### Prerequisites
+ResolveAI uses a shared-database, shared-schema multi-tenancy architecture.
 
-- Python
-- Node.js and npm
-- PostgreSQL
-- Git
+Every ticket belongs to an organization, and repository queries are scoped using the organization ID supplied through TenantContext.
 
-### Backend Setup
+This prevents cross-organization access through the implemented ticket operations when a trusted tenant context is supplied.
 
-```powershell
-cd backend
+The current implementation uses a temporary development tenant context. Production authentication and role-based authorization are planned for subsequent development levels.
 
-python -m venv .venv
+## Database Design
 
-.venv\Scripts\Activate.ps1
+### Organizations
 
-python -m pip install -r requirements.txt
-```
+Represents individual organizations using ResolveAI.
 
-### Database Configuration
+### Users
 
-Create a PostgreSQL database named `resolveai` and an
-application database role named `resolveai_app`.
+Represents administrators, support agents, and customers belonging to an organization.
 
-For a new local setup, copy `.env.example` to `.env`:
+### Tickets
 
-```powershell
-Copy-Item .env.example .env
-```
+Represents customer support tickets, including:
 
-Configure the environment variables using your local
-PostgreSQL credentials.
+- Organization ownership
+- Creator information
+- Optional agent assignment
+- Priority
+- Status
 
-```env
-DB_HOST=localhost
-DB_PORT=5000
-DB_NAME=resolveai
-DB_USER=resolveai_app
-DB_PASSWORD=your_password
-```
+### Relationships
 
-Port 5000 is used in the current local development
-environment. Change it if PostgreSQL uses another port.
-
-Never commit the actual `.env` file.
-
-### Apply Database Migrations
-
-```powershell
-alembic upgrade head
-```
-
-### Run Backend
-
-```powershell
-python -m uvicorn app.main:app --reload
-```
-
-Backend: http://localhost:8000
-
-API documentation: http://localhost:8000/docs
-
-### Run Frontend
-
-From the project root:
-
-```powershell
-cd frontend
-
-npm install
-
-npm run dev
-```
-
-Frontend: http://localhost:5173
+- Organization to Users: One-to-Many
+- Organization to Tickets: One-to-Many
+- User to Created Tickets: One-to-Many
+- User to Assigned Tickets: One-to-Many
 
 ## API Endpoints
 
+Base URL: `/api/v1/tickets`
+
 | Method | Endpoint | Description |
-|---|---|---|
-| POST | /api/v1/tickets | Create ticket |
-| GET | /api/v1/tickets | Retrieve tickets |
-| GET | /api/v1/tickets/{id} | Retrieve a ticket |
-| PUT | /api/v1/tickets/{id} | Replace ticket details |
-| PATCH | /api/v1/tickets/{id} | Update ticket status |
-| DELETE | /api/v1/tickets/{id} | Delete ticket |
-| GET | /health | Backend health check |
-| GET | /health/db | Database health check |
+|--------|----------|-------------|
+| POST | / | Create ticket |
+| GET | / | List organization tickets |
+| GET | /{id} | Retrieve ticket |
+| PUT | /{id} | Replace ticket |
+| PATCH | /{id} | Update ticket status |
+| DELETE | /{id} | Delete ticket |
+| PATCH | /{id}/assign | Assign or unassign ticket |
 
-## Testing
+## Engineering Concepts
 
-Standalone database integration checks:
+- Layered backend architecture
+- Repository and service design patterns
+- Dependency injection
+- REST API design
+- Multi-tenancy
+- Referential integrity
+- Database indexing
+- Schema migrations
+- Data backfilling
+- Transaction management
+- Centralized exception handling
+- Automated integration testing
+- Component-based frontend architecture
+- React state management
 
-```powershell
-python check_db.py
-python check_repository.py
-python check_service.py
+## Local Development
+
+### Backend
+
+```bash
+cd backend
+python -m venv .venv
 ```
 
-The application also supports manual testing through
-Swagger UI and the React frontend.
+Activate the virtual environment.
 
-## Development Principles
+Install dependencies:
 
-- Modular and layered architecture
-- Separation of concerns
-- Repository design pattern
-- Dependency injection
-- Transaction management
-- Principle of least privilege
-- Environment-based configuration
+```bash
+python -m pip install -r requirements.txt
+```
+
+Configure PostgreSQL and the backend environment variables using the provided environment example.
+
+Apply migrations:
+
+```bash
+alembic upgrade head
+```
+
+Start the backend:
+
+```bash
+python -m uvicorn app.main:app --reload
+```
+
+API documentation:
+
+http://127.0.0.1:8000/docs
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Configure the frontend environment variables using its environment example if required.
+
+Frontend:
+
+http://localhost:5173
+
+### Testing
+
+After configuring the local development database and required development users:
+
+```bash
+cd backend
+python test_tenant_isolation.py
+```
+
+Run integration tests only against a development database.
+
+Verify the frontend production build:
+
+```bash
+cd frontend
+npm run build
+```
+
+## Development Progress
+
+- [x] Level 1 - Project initialization and basic MVP
+- [x] Level 2 - Database integration and persistent storage
+- [x] Level 3 - Database relationships and multi-tenancy
+- [ ] Next milestone - Authentication and authorization
+- [ ] Advanced customer support features
+- [ ] AI and RAG integration
+- [ ] Production readiness and deployment
 
 ## Project Status
 
 Under active development.
-
-- [x] Level 1 — Project setup and full-stack fundamentals
-- [x] Level 2 — Database design and persistent storage
-- [ ] Remaining development levels
-- [ ] Production deployment
-
-AI capabilities will be integrated incrementally after
-the core customer support platform is established.

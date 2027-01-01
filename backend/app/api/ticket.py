@@ -1,13 +1,17 @@
+
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
+from app.core.tenant import TenantContext, get_tenant_context
+
 from app.schemas.ticket import (
     TicketCreate,
     TicketResponse,
     TicketReplace,
     TicketStatusUpdate,
     TicketStatus,
+    TicketAssign,
 )
 
 from app.services import ticket_service as service
@@ -27,8 +31,13 @@ router = APIRouter(
 def create_ticket(
     ticket_data: TicketCreate,
     db: Session = Depends(get_db),
+    context: TenantContext = Depends(get_tenant_context),
 ):
-    return service.create_ticket(db, ticket_data)
+    return service.create_ticket(
+        db,
+        ticket_data,
+        context,
+    )
 
 
 @router.get(
@@ -38,8 +47,13 @@ def create_ticket(
 def get_tickets(
     ticket_status: TicketStatus | None = None,
     db: Session = Depends(get_db),
+    context: TenantContext = Depends(get_tenant_context),
 ):
-    return service.list_tickets(db, ticket_status)
+    return service.list_tickets(
+        db,
+        context,
+        ticket_status,
+    )
 
 
 @router.get(
@@ -49,8 +63,13 @@ def get_tickets(
 def get_ticket(
     ticket_id: int,
     db: Session = Depends(get_db),
+    context: TenantContext = Depends(get_tenant_context),
 ):
-    return service.get_ticket(db, ticket_id)
+    return service.get_ticket(
+        db,
+        ticket_id,
+        context,
+    )
 
 
 @router.put(
@@ -61,11 +80,13 @@ def replace_ticket(
     ticket_id: int,
     ticket_data: TicketReplace,
     db: Session = Depends(get_db),
+    context: TenantContext = Depends(get_tenant_context),
 ):
     return service.replace_ticket(
         db,
         ticket_id,
         ticket_data,
+        context,
     )
 
 
@@ -77,11 +98,13 @@ def update_ticket_status(
     ticket_id: int,
     ticket_data: TicketStatusUpdate,
     db: Session = Depends(get_db),
+    context: TenantContext = Depends(get_tenant_context),
 ):
     return service.update_ticket_status(
         db,
         ticket_id,
         ticket_data,
+        context,
     )
 
 
@@ -93,7 +116,30 @@ def update_ticket_status(
 def delete_ticket(
     ticket_id: int,
     db: Session = Depends(get_db),
+    context: TenantContext = Depends(get_tenant_context),
 ):
-    service.delete_ticket(db, ticket_id)
+    service.delete_ticket(
+        db,
+        ticket_id,
+        context,
+    )
 
     return Response(status_code=204)
+
+
+@router.patch(
+    "/{ticket_id}/assign",
+    response_model=TicketResponse,
+)
+def assign_ticket(
+    ticket_id: int,
+    ticket_data: TicketAssign,
+    db: Session = Depends(get_db),
+    context: TenantContext = Depends(get_tenant_context),
+):
+    return service.assign_ticket(
+        db,
+        ticket_id,
+        ticket_data,
+        context,
+    )
